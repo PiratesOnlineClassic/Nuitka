@@ -34,6 +34,7 @@ from nuitka.options.Options import (
     shallCreateScriptFileForExecution,
     shallMakeModule,
     shallRunInDebugger,
+    shallUseSigningForNotarization,
     shallUseStaticLibPython,
 )
 from nuitka.OutputDirectories import (
@@ -550,13 +551,14 @@ Error, expected 'libpython dependency not found. Please report the bug.""")
             rpath=python_lib_path,
         )
 
-    # The debug server for translated x86_64 processes of macOS refuses to
-    # work unless the binary allows being debugged, and unlike ARM64 binaries
-    # these do not get that entitlement from the linker automatically. Only
-    # accelerated mode has no signing step of its own, standalone mode signs
-    # its distribution with the same entitlements, while module/package and
-    # onefile mode have the debugger run the Python interpreter or bootstrap.
-    if isAcceleratedMode() and isMacOSRosetta() and shallRunInDebugger():
+    if (
+        isAcceleratedMode()
+        and isMacOS()
+        and (
+            shallUseSigningForNotarization()
+            or (isMacOSRosetta() and shallRunInDebugger())
+        )
+    ):
         addMacOSCodeSignature(
             filenames=[result_filename],
             entitlements_filename=createEntitlementsInfoFile(),

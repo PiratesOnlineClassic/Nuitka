@@ -411,7 +411,6 @@ def addMacOSCodeSignature(filenames, entitlements_filename):
         This is macOS specific.
     """
 
-    # Weak signing.
     identity = getMacOSSigningIdentity()
 
     with withUnlockedMacIdentityKeychain(
@@ -478,6 +477,18 @@ def addMacOSCodeSignature(filenames, entitlements_filename):
                     "signing_identity": signing_identity_display,
                     "signing_keychain_filename": signing_keychain_filename,
                 },
+            )
+
+        if shallUseSigningForNotarization():
+            executeToolChecked(
+                logger=postprocessing_logger,
+                command=[
+                    "/usr/bin/codesign",
+                    "--verify",
+                    '-R=!(entitlement["com.apple.security.get-task-allow"] exists)',
+                ]
+                + list(filenames),
+                absence_message=_macos_codesign_usage,
             )
 
 

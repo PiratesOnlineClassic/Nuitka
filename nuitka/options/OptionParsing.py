@@ -1674,9 +1674,20 @@ c_compiler_group.add_option(
     dest="obfuscate_native_names",
     default=False,
     help="""\
-Omit Python names from generated native identifiers for function and class bodies.
+Use deterministic, hashed native identifiers for function and class bodies.
+These identifiers omit their Python names and nesting hierarchy.
 Python names remain available at runtime for reflection and tracebacks.
 Defaults to off.""",
+)
+
+c_compiler_group.add_option(
+    "--randomize-native-names",
+    action="store_true",
+    dest="randomize_native_names",
+    default=False,
+    help="""Use a fresh random key per compiler invocation to obfuscate native function
+and class body identifiers. Rebuilding the same source produces different
+identifiers. Python reflection and traceback names are preserved. Defaults to off.""",
 )
 
 c_compiler_group.add_option(
@@ -2335,7 +2346,7 @@ macos_group.add_option(
     default=None,
     help="""\
 When signing for notarization, using a proper TeamID identity from Apple, use
-the required runtime signing option, such that it can be accepted.""",
+the hardened runtime and verify that the signature disallows debugger attachment.""",
 )
 
 

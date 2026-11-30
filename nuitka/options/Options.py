@@ -1469,6 +1469,11 @@ working. Expect errors.""" % getCompilationMode())
 but errors may happen."""
         )
 
+    if isMacOS() and shallUseSigningForNotarization() and shallRunInDebugger():
+        return options_logger.sysexit(
+            "Error, '--macos-sign-notarization' is incompatible with '--debugger'."
+        )
+
     if not shallExecuteImmediately() and shallRunInDebugger():
         options_logger.warning(
             "The '--debugger' option has no effect outside of '--debug' without '--run' option."
@@ -2355,7 +2360,14 @@ def isReproducibleBuild():
 
 def shallObfuscateNativeNames():
     """Return whether native body identifiers omit Python names."""
-    return options is not None and options.obfuscate_native_names
+    return options is not None and (
+        options.obfuscate_native_names or options.randomize_native_names
+    )
+
+
+def shallRandomizeNativeNames():
+    """Return whether native body identifiers vary between compiler invocations."""
+    return options is not None and options.randomize_native_names
 
 
 def getLtoMode():

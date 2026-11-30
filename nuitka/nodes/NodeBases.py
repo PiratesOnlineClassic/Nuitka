@@ -4,11 +4,17 @@
 """Generic base classes and mixins for statement and expression nodes."""
 
 import ast
+import hashlib
+import hmac
+import os
 from abc import abstractmethod
 
 from nuitka.__past__ import iterItems
 from nuitka.Errors import NuitkaNodeError
-from nuitka.options.Options import shallObfuscateNativeNames
+from nuitka.options.Options import (
+    shallObfuscateNativeNames,
+    shallRandomizeNativeNames,
+)
 from nuitka.PythonVersions import python_version
 from nuitka.SourceCodeReferences import SourceCodeReference
 from nuitka.States import states
@@ -443,6 +449,17 @@ class NodeBase(NodeMetaClassBase):
         return False
 
 
+_native_name_key = os.urandom(32) if shallRandomizeNativeNames() else None
+
+
+def _getNativeNameDigest(identity):
+    identity = identity.encode("ascii")
+    if _native_name_key is not None:
+        return hmac.new(_native_name_key, identity, hashlib.sha256).hexdigest()[:32]
+
+    return hashlib.sha256(identity).hexdigest()[:32]
+
+
 class CodeNodeMixin(object):
     # pylint: disable=assigning-non-slot
     __slots__ = ()
@@ -463,22 +480,28 @@ class CodeNodeMixin(object):
             provider = self.getParentVariableProvider().getEntryPoint()
             parent_name = provider.getCodeName()
 
-            if self.code_prefix == "helper_function":
-                name = self.name
+            if self.code_prefix != "helper_function" and shallObfuscateNativeNames():
+                identity = "%s:%s:%d" % (
+                    parent_name,
+                    self.kind,
+                    provider.getChildUID(self),
+                )
+                digest = _getNativeNameDigest(identity)
+                self.code_name = (
+                    self.getParentModule().getCodeName()
+                    + encodePythonIdentifierToC("$$$n_" + digest)
+                )
             else:
-                uid = "_%d" % provider.getChildUID(self)
-
-                if shallObfuscateNativeNames():
-                    name = self.kind.lower() + uid
-                elif self.name:
-                    name = uid + "_" + self.name.strip("<>")
+                if self.code_prefix == "helper_function":
+                    name = self.name
                 else:
-                    name = uid
+                    uid = "_%d" % provider.getChildUID(self)
+                    name = uid + "_" + self.name.strip("<>") if self.name else uid
 
-            self.code_name = "%s%s" % (
-                parent_name,
-                encodePythonIdentifierToC("$$$%s_%s" % (self.code_prefix, name)),
-            )
+                self.code_name = "%s%s" % (
+                    parent_name,
+                    encodePythonIdentifierToC("$$$%s_%s" % (self.code_prefix, name)),
+                )
 
         return self.code_name
 
