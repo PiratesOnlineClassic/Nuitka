@@ -56,6 +56,7 @@ from nuitka.options.Options import (
     shallMakeModule,
     shallRunInDebugger,
     shallUsePythonDebug,
+    shallVerifyOnefileCache,
 )
 from nuitka.plugins.Hooks import (
     getExtraIncludeDirectories,
@@ -924,6 +925,8 @@ def getCommonSconsOptions():
 
         if isOnefileTempDirMode():
             scons_options["onefile_temp_mode"] = asBoolStr(True)
+        elif shallVerifyOnefileCache():
+            scons_options["onefile_verify_cache"] = asBoolStr(True)
 
     # TODO: Some things are going to hate that, we might need to bundle
     # for accelerated mode still.

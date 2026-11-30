@@ -549,6 +549,16 @@ changes the default tempdir spec to be in the cache directory.
 
 
 onefile_group.add_option(
+    "--onefile-verify-cache",
+    action="store_true",
+    dest="onefile_verify_cache",
+    default=False,
+    help="""\
+Check the contents of cached onefile payload files on every launch using CRC32.
+This adds disk reads at startup. Defaults to off.""",
+)
+
+onefile_group.add_option(
     "--onefile-child-grace-time",
     action="store",
     dest="onefile_child_grace_time",
@@ -1656,6 +1666,17 @@ c_compiler_group.add_option(
     help="""\
 Enable reproducible builds. Allowed values are "yes", "no", and "auto"
 (where it's "no" on Windows and "yes" otherwise). Defaults to "auto".""",
+)
+
+c_compiler_group.add_option(
+    "--obfuscate-native-names",
+    action="store_true",
+    dest="obfuscate_native_names",
+    default=False,
+    help="""\
+Omit Python names from generated native identifiers for function and class bodies.
+Python names remain available at runtime for reflection and tracebacks.
+Defaults to off.""",
 )
 
 c_compiler_group.add_option(

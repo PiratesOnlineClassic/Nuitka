@@ -8,6 +8,7 @@ from abc import abstractmethod
 
 from nuitka.__past__ import iterItems
 from nuitka.Errors import NuitkaNodeError
+from nuitka.options.Options import shallObfuscateNativeNames
 from nuitka.PythonVersions import python_version
 from nuitka.SourceCodeReferences import SourceCodeReference
 from nuitka.States import states
@@ -467,7 +468,9 @@ class CodeNodeMixin(object):
             else:
                 uid = "_%d" % provider.getChildUID(self)
 
-                if self.name:
+                if shallObfuscateNativeNames():
+                    name = self.kind.lower() + uid
+                elif self.name:
                     name = uid + "_" + self.name.strip("<>")
                 else:
                     name = uid

@@ -2353,6 +2353,11 @@ def isReproducibleBuild():
     return options.reproducible == "yes"
 
 
+def shallObfuscateNativeNames():
+    """Return whether native body identifiers omit Python names."""
+    return options is not None and options.obfuscate_native_names
+
+
 def getLtoMode():
     """Return LTO mode.
 
@@ -2783,6 +2788,11 @@ def isOnefileTempDirMode():
         return False
     else:
         assert False, options.onefile_cached_mode
+
+
+def shallVerifyOnefileCache():
+    """Return whether to check the contents of cached onefile payloads."""
+    return options.onefile_verify_cache
 
 
 def isCPgoMode():

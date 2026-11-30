@@ -2095,8 +2095,9 @@ def _enableDebugSystemSettings(env):
         if env.gcc_mode or env.zig_mode:
             if isMacOS():
                 env.Append(LINKFLAGS=["-Wno-deprecated-declarations"])
-
-            if not env.clangcl_mode and not isMacOS():
+                if not env.zig_mode:
+                    env.Append(LINKFLAGS=["-Wl,-x"])
+            elif not env.clangcl_mode:
                 env.Append(LINKFLAGS=["-s"])
         elif env.msvc_mode:
             env.Append(LINKFLAGS=["/DEBUG:NONE"])

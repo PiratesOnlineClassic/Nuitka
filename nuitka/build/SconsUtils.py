@@ -475,6 +475,9 @@ def createEnvironment(
     if env.onefile_temp_mode:
         env.Append(CPPDEFINES=["_NUITKA_ONEFILE_TEMP_BOOL"])
 
+    if getArgumentBool("onefile_verify_cache", False):
+        env.Append(CPPDEFINES=["_NUITKA_ONEFILE_VERIFY_CACHE"])
+
     env.requested_resource_mode = getArgumentDefaulted("resource_mode", None)
 
     env.module_mode = getArgumentBool("module_mode", False)

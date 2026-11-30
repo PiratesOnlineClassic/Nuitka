@@ -810,8 +810,13 @@ static void setPayloadFileTimeFromCrc(filename_char_t const *filename, uint32_t 
 #endif
 }
 
-// Check if the unpacked files still match the payload table of contents. Only
-// metadata is examined, no payload data is decompressed or read.
+static bool cachedPayloadFileMatches(filename_char_t const *filename, struct OnefilePayloadEntry const *entry) {
+    struct OnefilePayloadFileIdentity identity;
+
+    return entry->crc32 != 0 && getPayloadFileIdentity(filename, &identity) && identity.is_regular &&
+           identity.size == entry->size && getFileCRC32(filename) == entry->crc32;
+}
+
 static bool checkPayloadCache(filename_char_t *first_filename, size_t first_filename_size) {
     static filename_char_t target_path[4096];
 
@@ -860,7 +865,11 @@ static bool checkPayloadCache(filename_char_t *first_filename, size_t first_file
                 return false;
             }
 
-#if defined(_WIN32)
+#if defined(_NUITKA_ONEFILE_VERIFY_CACHE)
+            if (getFileCRC32(target_path) != entry.crc32) {
+                return false;
+            }
+#elif defined(_WIN32)
             if (identity.subsecond != entry.crc32 % ONEFILE_PAYLOAD_MTIME_WINDOWS_MODULO) {
                 return false;
             }
@@ -1798,7 +1807,7 @@ int main(int argc, char **argv) {
             bool needs_write = true;
 
 #if _NUITKA_ONEFILE_TEMP_BOOL == 0
-            if (entry.crc32 != 0 && getFileCRC32(target_path) == entry.crc32) {
+            if (cachedPayloadFileMatches(target_path, &entry)) {
                 needs_write = false;
 
 #ifdef _NUITKA_EXPERIMENTAL_DEBUG_ONEFILE_CACHING
@@ -1870,7 +1879,7 @@ int main(int argc, char **argv) {
                     // A concurrent start may have put the same file in place and
                     // already be running it, which on Windows prevents replacing
                     // it. That is only an error if what is there is not the file.
-                    if (entry.crc32 == 0 || getFileCRC32(target_path) != entry.crc32) {
+                    if (cachedPayloadFileMatches(target_path, &entry) == false) {
                         fatalErrorTempFileCreate(target_path);
                     }
                 }
